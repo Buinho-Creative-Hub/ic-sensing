@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invisible Cartographies · Sensory Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@1,400;1,500&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/tokens.css">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div>
+      <div class="eyebrow" data-i18n="eyebrow"></div>
+      <h1 class="wordmark"><a href="/">invisible cartographies</a></h1>
+    </div>
+    <nav class="lang-switch" aria-label="Language">
+      <button data-lang="en" aria-pressed="false">EN</button>
+      <button data-lang="pt" aria-pressed="false">PT</button>
+      <button data-lang="es" aria-pressed="false">ES</button>
+      <button data-lang="sr" aria-pressed="false">SR</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="intro"><p data-i18n="intro"></p></div>
+
+  <div class="legend" role="list" aria-label="Legend">
+    <span role="listitem"><span class="dot calm" aria-hidden="true"></span><span data-i18n="calm"></span></span>
+    <span role="listitem"><span class="dot moderate" aria-hidden="true"></span><span data-i18n="moderate"></span></span>
+    <span role="listitem"><span class="dot intense" aria-hidden="true"></span><span data-i18n="intense"></span></span>
+    <span role="listitem"><span class="dot offline" aria-hidden="true"></span><span data-i18n="offline"></span></span>
+  </div>
+
+  <div class="rooms" id="rooms" aria-live="polite"></div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="eu-flag" aria-hidden="true">🇪🇺</span>
+    <p data-i18n="eu" style="max-width:640px"></p>
+  </div>
+</footer>
+
+<script src="/static/i18n.js"></script>
+<script>
+const METRIC_ORDER = ["noise_db", "lux", "co2_ppm", "temp_c", "rh_pct"];
+let lastData = null;
+
+function fmtAgo(ts, now) {
+  const min = Math.round((now - ts) / 60);
+  return min < 1 ? icT("ago_now") : `${min} ${icT("ago_min")}`;
+}
+
+function fmtVal(metric, v) {
+  // valores inteiros para lux/co2/dB; 1 decimal para temp/humidade
+  return (metric === "temp_c" || metric === "rh_pct") ? v.toFixed(1) : Math.round(v);
+}
+
+function render() {
+  if (!lastData) return;
+  const el = document.getElementById("rooms");
+  el.innerHTML = "";
+  for (const room of lastData.rooms) {
+    const card = document.createElement("a");
+    card.className = `room-card ${room.status}`;
+    card.href = `/sala/${room.slug}`;
+
+    let newest = 0;
+    let rows = "";
+    for (const m of METRIC_ORDER) {
+      const d = room.metrics[m];
+      if (!d) continue;
+      newest = Math.max(newest, d.ts);
+      const dot = d.level ? `<span class="dot ${d.level}" aria-label="${icT(d.level)}"></span>` : "";
+      rows += `<tr><td>${icT(m)}</td><td class="val">${fmtVal(m, d.value)} ${d.unit}</td><td class="lvl">${dot}</td></tr>`;
+    }
+    card.innerHTML = `
+      <h2>${room.name}</h2>
+      <div class="floor">${room.floor || ""}</div>
+      <span class="status-badge ${room.status}"><span class="dot ${room.status}" aria-hidden="true"></span>${icT(room.status)}</span>
+      <table class="metrics"><tbody>${rows}</tbody></table>
+      <div class="updated">${newest ? icT("updated") + " " + fmtAgo(newest, lastData.now) : ""}</div>`;
+    el.appendChild(card);
+  }
+}
+
+function icRefresh() { render(); }
+
+async function poll() {
+  try {
+    const r = await fetch("/api/v1/rooms");
+    lastData = await r.json();
+    render();
+  } catch (e) { /* rede indisponível: mantém último estado no ecrã */ }
+}
+
+icInitLang();
+poll();
+setInterval(poll, 30000); // 30 s — sem websockets, previsível e suficiente
+</script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+/* tokens.css — identidade Invisible Cartographies (spec do Gris, 30 Jun 2026)
+   Direção Atlas/Editorial · Bodoni Moda itálico display + Inter corpo.
+   Paleta do brand manual pág. 08. Nunca branco puro: Paper #FAF8F3. */
+
+:root {
+  --ic-blue:   #3BA6DC;  /* primária · acento */
+  --ic-ink:    #13233A;  /* fundos escuros, títulos */
+  --ic-teal:   #1B6E63;  /* apoio (parcimónia) */
+  --ic-paper:  #FAF8F3;  /* fundo claro default */
+  --ic-sand:   #E7DCC6;  /* blocos alternados */
+  --ic-orange: #E8624A;  /* acento convite (parcimónia, nunca fundo geral) */
+
+  /* semáforo sensorial — tons derivados da paleta, contraste AA sobre paper */
+  --level-calm:     #1B6E63;  /* teal  — calmo */
+  --level-moderate: #B07A18;  /* âmbar escurecido para AA — moderado */
+  --level-intense:  #C0392B;  /* vermelho escurecido — intenso */
+  --level-offline:  #6B7280;  /* cinza — sem dados */
+
+  --font-display: "Bodoni Moda", "Playfair Display", Georgia, serif;
+  --font-body: "Inter", "Roboto", system-ui, sans-serif;
+
+  --space-1: 0.5rem; --space-2: 1rem; --space-3: 1.5rem;
+  --space-4: 2.5rem; --space-5: 4rem;
+  --radius: 6px;
+  --hairline: 1px solid rgba(19, 35, 58, 0.18);
+}
+
+/* A calma é a estética: movimento mínimo, sempre condicionado */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

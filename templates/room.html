@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ room.name }} · Invisible Cartographies</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@1,400;1,500&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/tokens.css">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div>
+      <div class="eyebrow" data-i18n="eyebrow"></div>
+      <h1 class="wordmark"><a href="/">invisible cartographies</a></h1>
+    </div>
+    <nav class="lang-switch" aria-label="Language">
+      <button data-lang="en" aria-pressed="false">EN</button>
+      <button data-lang="pt" aria-pressed="false">PT</button>
+      <button data-lang="es" aria-pressed="false">ES</button>
+      <button data-lang="sr" aria-pressed="false">SR</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <a class="back" href="/" data-i18n="back"></a>
+  <div class="room-head">
+    <h2>{{ room.name }}</h2>
+    <div class="floor">{{ room.floor }}</div>
+    <p class="updated" data-i18n="last24h"></p>
+  </div>
+  <div class="charts" id="charts"></div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="eu-flag" aria-hidden="true">🇪🇺</span>
+    <p data-i18n="eu" style="max-width:640px"></p>
+  </div>
+</footer>
+
+<script src="/static/i18n.js"></script>
+<script>
+const SLUG = {{ room.slug | tojson }};
+const METRIC_ORDER = ["noise_db", "lux", "co2_ppm", "temp_c", "rh_pct"];
+let histories = {};
+
+// sparkline SVG minimalista — sem libs externas, funciona offline no museu
+function sparkline(points) {
+  if (!points.length) return "";
+  const W = 320, H = 90, PAD = 4;
+  const vs = points.map(p => p.value);
+  const min = Math.min(...vs), max = Math.max(...vs);
+  const span = (max - min) || 1;
+  const t0 = points[0].ts, t1 = points[points.length - 1].ts;
+  const tspan = (t1 - t0) || 1;
+  const xy = points.map(p => [
+    PAD + (W - 2 * PAD) * (p.ts - t0) / tspan,
+    H - PAD - (H - 2 * PAD) * (p.value - min) / span,
+  ]);
+  const path = xy.map((c, i) => `${i ? "L" : "M"}${c[0].toFixed(1)},${c[1].toFixed(1)}`).join(" ");
+  const area = `${path} L${xy[xy.length-1][0].toFixed(1)},${H-PAD} L${xy[0][0].toFixed(1)},${H-PAD} Z`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" preserveAspectRatio="none">
+    <path class="spark-area" d="${area}"></path>
+    <path class="spark-line" d="${path}"></path></svg>`;
+}
+
+function render() {
+  const el = document.getElementById("charts");
+  el.innerHTML = "";
+  for (const m of METRIC_ORDER) {
+    const h = histories[m];
+    if (!h || !h.points.length) continue;
+    const last = h.points[h.points.length - 1].value;
+    const val = (m === "temp_c" || m === "rh_pct") ? last.toFixed(1) : Math.round(last);
+    const card = document.createElement("div");
+    card.className = "chart-card";
+    card.innerHTML = `<h3>${icT(m)}</h3>
+      <div class="now-value">${val} <small>${h.unit}</small></div>
+      ${sparkline(h.points)}`;
+    el.appendChild(card);
+  }
+}
+
+function icRefresh() { render(); }
+
+async function load() {
+  await Promise.all(METRIC_ORDER.map(async (m) => {
+    try {
+      const r = await fetch(`/api/v1/rooms/${SLUG}/history?metric=${m}&hours=24`);
+      if (r.ok) histories[m] = await r.json();
+    } catch (e) {}
+  }));
+  render();
+}
+
+icInitLang();
+load();
+setInterval(load, 60000);
+</script>
+</body>
+</html>
