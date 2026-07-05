@@ -16,4 +16,6 @@ Target default: **Render** (Frankfurt), Web Service Flask — igual às restante
 
 - `app` é exportado ao nível do módulo (requisito Render, senão 502)
 - Plan: Free chega para piloto; Pro se os nós enviarem 24/7 em produção (cold starts perdem leituras? não — os nós repetem a cada 30 s, mas o primeiro POST após idle falha por timeout; Pro elimina isto)
-- Seed inicial em produção: `python manage.py add-room ...` via Render Shell
+- Seed inicial em produção: definir env var `IC_ADMIN_TOKEN` (valor forte) e usar o endpoint
+  remoto — `curl -X POST .../api/v1/admin/rooms -H "Authorization: Bearer $IC_ADMIN_TOKEN" -d '{"name":"Sala X","floor":"Piso 0"}'`
+  devolve o token do nó. (Alternativa com shell: `python manage.py add-room ...`)

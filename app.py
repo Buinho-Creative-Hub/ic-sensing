@@ -5,14 +5,17 @@
 #
 # Buinho FabLab — Messejana, Alentejo · CC-BY-SA 4.0
 
+import os
+import secrets
 import time
 
 from flask import Flask, jsonify, render_template, request
 
 import db
 import sensing
+from manage import slugify
 
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 
 app = Flask(__name__)
 
@@ -109,6 +112,25 @@ def room_history(slug):
     if points is None:
         return jsonify({"error": "unknown room"}), 404
     return jsonify({"metric": metric, "unit": sensing.METRICS[metric]["unit"], "points": points})
+
+
+@app.route("/api/v1/admin/rooms", methods=["POST"])
+def admin_add_room():
+    """Registar sala remotamente (alternativa ao manage.py quando não há shell,
+    ex.: Render Free). Protegido pela env var IC_ADMIN_TOKEN — sem ela definida,
+    o endpoint está desligado."""
+    admin = os.environ.get("IC_ADMIN_TOKEN", "")
+    auth = request.headers.get("Authorization", "").removeprefix("Bearer ").strip()
+    if not admin or auth != admin:
+        return jsonify({"error": "unauthorized"}), 401
+    body = request.get_json(silent=True) or {}
+    name = (body.get("name") or "").strip()
+    if not name:
+        return jsonify({"error": "name required"}), 400
+    token = secrets.token_hex(16)
+    slug = body.get("slug") or slugify(name)
+    db.add_room(name, slug, body.get("floor", ""), token)
+    return jsonify({"ok": True, "slug": slug, "token": token})
 
 
 @app.route("/api/v1/version")
